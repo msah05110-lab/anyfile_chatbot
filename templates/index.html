@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chat with Any File</title>
+<style>
+body {
+    margin: 0;
+    font-family: Segoe UI, sans-serif;
+    background: radial-gradient(circle at top, #0f172a, #020617);
+    color: white;
+}
+
+h1 {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+select, button, input[type="file"] {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+}
+
+button {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.chat-container {
+    width: 80%;
+    max-width: 900px;
+    height: 420px;
+    background: #0b1220;
+    margin: 25px auto;
+    border-radius: 16px;
+    padding: 15px;
+    overflow-y: auto;
+    box-shadow: 0 0 40px rgba(0,0,0,0.4);
+}
+
+.message {
+    max-width: 70%;
+    padding: 10px 14px;
+    margin: 10px 0;
+    border-radius: 12px;
+    line-height: 1.4;
+    font-size: 14px;
+}
+
+.user {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    margin-left: auto;
+    text-align: right;
+}
+
+.bot {
+    background: #1e293b;
+    margin-right: auto;
+}
+
+.input-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.input-bar input {
+    width: 60%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<h1>📄 Chat with Any File</h1>
+
+<div class="top-bar">
+    <input type="file" id="fileInput">
+    <select id="model">
+        <option value="llama3:8b">Llama3 Fast</option>
+        <option value="gemma">Gemma</option>
+    </select>
+    <button onclick="uploadFile()">Upload</button>
+</div>
+
+<div class="chat-container" id="chatbox"></div>
+
+<div class="input-bar">
+    <input type="text" id="query" placeholder="Ask something..." onkeydown="if(event.key==='Enter') sendQuery()">
+    <button onclick="sendQuery()">Send</button>
+</div>
+
+<script>
+async function uploadFile() {
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) return alert("Select a file first!");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch("/upload", { method: "POST", body: formData });
+    const data = await res.json();
+    addMessage("bot", "✅ " + data.message);
+}
+
+function addMessage(role, text) {
+    const chatbox = document.getElementById("chatbox");
+    const div = document.createElement("div");
+    div.className = `message ${role}`;
+    div.innerText = text;
+    chatbox.appendChild(div);
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+async function sendQuery() {
+    const input = document.getElementById("query");
+    const query = input.value.trim();
+    if (!query) return;
+
+    addMessage("user", query);
+    input.value = "";
+
+    addMessage("bot", "✍️ Typing...");
+
+    const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            query: query,
+            model: document.getElementById("model").value
+        })
+    });
+
+    const data = await res.json();
+    document.querySelector(".bot:last-child").innerText = data.response;
+}
+</script>
+
+</body>
+</html>
